@@ -19,6 +19,7 @@ class Order extends Model
         'event_id',
         'order_date',
         'total_harga',
+        'tipe_pembayaran_id',
     ];
 
     public function user()
@@ -35,6 +36,11 @@ class Order extends Model
     public function event()
     {
         return $this->belongsTo(Event::class, 'event_id');
+    }
+
+    public function tipePembayaran()
+    {
+        return $this->belongsTo(TipePembayaran::class);
     }
 
     public function detailOrders()

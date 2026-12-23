@@ -15,7 +15,7 @@ class OrderController extends Controller
 {
     public function index()
     {   
-	    $user = Auth::user() ?? \App\Models\User::first();
+	    $user = Auth::user();
 	    $orders = Order::where('user_id', $user->id)
 	    ->with('event')
 	    ->orderBy('created_at', 'desc')
@@ -26,7 +26,9 @@ class OrderController extends Controller
   // show a specific order
   public function show(Order $order)
   {
-    $order->load('detailOrders.tiket', 'event');
+    abort_unless($order->user_id === Auth::id(), 403);
+
+    $order->load('detailOrders.tiket', 'event', 'tipePembayaran');
     return view('orders.show', compact('order'));
   }
 
@@ -37,7 +39,8 @@ class OrderController extends Controller
     $data = $request->validate([
       'event_id' => 'required|exists:events,id',
       'items' => 'required|array|min:1',
-      'items.*.tiket_id' => 'required|integer|exists:tikets,id',
+      'tipe_pembayaran_id' => 'required|exists:tipe_pembayarans,id',
+      'items.*.tiket_id' => 'required|integer|distinct|exists:tikets,id',
       'items.*.jumlah' => 'required|integer|min:1',
     ]);
 
@@ -49,7 +52,7 @@ class OrderController extends Controller
         $total = 0;
         // validate stock and calculate total
         foreach ($data['items'] as $it) {
-          $t = Tiket::lockForUpdate()->findOrFail($it['tiket_id']);
+          $t = Tiket::where('event_id', $data['event_id'])->lockForUpdate()->findOrFail($it['tiket_id']);
           if ($t->stok < $it['jumlah']) {
             throw new \Exception("Stok tidak cukup untuk tipe: {$t->tipe}");
           }
@@ -61,6 +64,7 @@ class OrderController extends Controller
           'event_id' => $data['event_id'],
           'order_date' => Carbon::now(),
           'total_harga' => $total,
+          'tipe_pembayaran_id' => $data['tipe_pembayaran_id'],
         ]);
 
         foreach ($data['items'] as $it) {

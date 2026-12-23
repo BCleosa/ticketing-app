@@ -123,6 +123,14 @@
           </div>
         </div>
 
+        <label class="block mt-4 text-sm font-semibold" for="tipePembayaran">Tipe Pembayaran</label>
+        <select id="tipePembayaran" class="select select-bordered w-full mt-1">
+          <option value="">Pilih tipe pembayaran</option>
+          @foreach($paymentTypes as $paymentType)
+            <option value="{{ $paymentType->id }}">{{ $paymentType->nama }}</option>
+          @endforeach
+        </select>
+
         <div class="modal-action">
           <button class="btn">Tutup</button>
           <button type="button" class="btn btn-primary px-4 !bg-blue-900 text-white" id="confirmCheckout">Konfirmasi</button>
@@ -269,7 +277,15 @@
       if (items.length === 0) {
         alert('Tidak ada tiket dipilih');
         btn.removeAttribute('disabled');
-        btn.textContent = 'Konfirmasi (placeholder)';
+        btn.textContent = 'Konfirmasi';
+        return;
+      }
+
+      const tipePembayaranId = document.getElementById('tipePembayaran').value;
+      if (!tipePembayaranId) {
+        alert('Pilih tipe pembayaran dulu');
+        btn.removeAttribute('disabled');
+        btn.textContent = 'Konfirmasi';
         return;
       }
 
@@ -281,7 +297,7 @@
             'Accept': 'application/json',
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
           },
-          body: JSON.stringify({ event_id: {{ $event->id }}, items })
+          body: JSON.stringify({ event_id: {{ $event->id }}, tipe_pembayaran_id: tipePembayaranId, items })
         });
 
         if (!res.ok) {
